@@ -1,0 +1,5 @@
+package com.algodon.bridge;
+import android.app.*; import android.os.*; import android.content.*; import android.provider.Settings; import android.widget.*;
+public class MainActivity extends Activity {
+ @Override public void onCreate(Bundle b){super.onCreate(b); LinearLayout l=new LinearLayout(this); l.setOrientation(1); l.setPadding(32,48,32,32); setContentView(l); TextView t=new TextView(this); t.setText("Algodón Bridge — prueba 0.1\nActiva accesibilidad. Pulsa el botón de prueba o dos veces el botón multimedia. No desbloquea el teléfono."); l.addView(t); Button a=new Button(this); a.setText("Activar accesibilidad"); l.addView(a); a.setOnClickListener(v->startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))); Button c=new Button(this); c.setText("Probar Algodón"); l.addView(c); c.setOnClickListener(v->{if(BridgeService.instance!=null) BridgeService.instance.launch(); else Toast.makeText(this,"Activa el servicio primero",Toast.LENGTH_LONG).show();}); }
+}
