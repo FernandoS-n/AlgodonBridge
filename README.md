@@ -1,0 +1,2 @@
+# Algodón Bridge 0.1
+Prototipo experimental. Instala ChatGPT, deja visible Algodón y activa manualmente el servicio de accesibilidad. Prueba el botón, doble pulsación Bluetooth, continuidad de llamada al bloquear y arranque con bloqueo. No evade PIN ni biometría. No hay API de Dots ni activación por voz; las etiquetas de interfaz son hipótesis. No registra conversaciones. El servicio puede acceder a la interfaz por permiso de accesibilidad; desactívalo cuando no lo uses. La compatibilidad con pantalla bloqueada no está verificada.
