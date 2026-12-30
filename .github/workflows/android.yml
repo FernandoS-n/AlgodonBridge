@@ -24,9 +24,12 @@ jobs:
           APK=$(find app/build/outputs/apk/debug -name '*.apk' -print -quit)
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump permissions "$APK" | tee permissions.txt
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump xmltree "$APK" AndroidManifest.xml > manifest.txt
+          grep -F 'android.intent.action.ASSIST' manifest.txt
+          grep -F 'android.intent.action.VOICE_COMMAND' manifest.txt
           if grep -Eq 'uses-permission.*(BIND_ACCESSIBILITY_SERVICE|RECORD_AUDIO|READ_SMS|READ_CONTACTS|SYSTEM_ALERT_WINDOW|INTERNET|BLUETOOTH_CONNECT)' permissions.txt; then exit 1; fi
       - uses: actions/upload-artifact@v4
         with:
-          name: AlgodonBridge-APK-v0.3
+          name: AlgodonBridge-APK-v0.4
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error

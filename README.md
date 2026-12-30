@@ -1,4 +1,4 @@
-# Algodón Bridge 0.3 – prueba Android
+# Algodón Bridge 0.4 – prueba Android
 
 Acceso experimental a la aplicación oficial de ChatGPT desde una acción del usuario. La versión 0.2 elimina el servicio y permiso de accesibilidad de 0.1. No solicita micrófono, acceso a notificaciones, Bluetooth, contactos, SMS ni Internet; no aloja una conexión con Dots ni captura audio o contenido de pantalla. El único dato persistente es un enlace opcional a chatgpt.com que el usuario introduce; permanece local.
 
@@ -14,3 +14,6 @@ Sin API pública de Dots ni garantía de que el enlace abra la llamada. ChatGPT 
 
 ### Corrección 0.3
 Dos rutas separadas: ajustes públicos de Android y selector de rol. Muestra si Bridge está elegido, y si Android cerró el selector sin conceder acceso. HyperOS puede no listar asistentes de terceros. No se modifica el bloqueo ni los permisos.
+
+### Prueba 0.4 con lentes Bluetooth
+Además del gesto del asistente (ACTION_ASSIST), Android HFP puede enviar ACTION_VOICE_COMMAND. Bridge declara ambas entradas públicas; no toma control de la conexión Bluetooth ni captura audio. Tras instalar, selecciona Bridge de nuevo como asistente si el sistema lo solicita. Prueba las tres pulsaciones con el teléfono desbloqueado; si hay elección de aplicación selecciona Bridge. Consulta Última activación en la app: refleja solamente el tipo de evento y hora local. Si sigue apareciendo Ajustes y no hay un evento nuevo, el sistema o los lentes no entregaron la orden a Bridge. No se garantiza que HyperOS dirija ambas entradas a una misma app.

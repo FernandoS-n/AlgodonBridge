@@ -16,6 +16,7 @@ import android.widget.Toast;
 
 public class MainActivity extends Activity {
     private TextView assistantStatus;
+    private TextView activationStatus;
     private String roleResult = "";
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -26,7 +27,7 @@ public class MainActivity extends Activity {
         layout.setPadding(p,p,p,p);
         scroll.addView(layout); setContentView(scroll);
         TextView title = new TextView(this); title.setTextSize(25);
-        title.setText("Algodón Bridge · 0.3"); layout.addView(title);
+        title.setText("Algodón Bridge · 0.4"); layout.addView(title);
         TextView summary = new TextView(this);
         summary.setText("Acceso rápido a ChatGPT. Sin accesibilidad, micrófono, lectura de pantalla ni servicio en segundo plano. La voz se gestiona exclusivamente en la app de ChatGPT.\n");
         layout.addView(summary);
@@ -46,7 +47,7 @@ public class MainActivity extends Activity {
         Button open = new Button(this); open.setText("Abrir Algodón / ChatGPT"); layout.addView(open);
         open.setOnClickListener(v -> BridgeLauncher.open(this));
         TextView instructions = new TextView(this);
-        instructions.setText("\nLentes Bluetooth: primero empareja los lentes. Si tienen un botón que solicita el asistente del teléfono, puedes probar Bridge como asistente digital predeterminado. Los botones de reproducir/pausar no se interceptan. La disponibilidad depende de Android y del accesorio.");
+        instructions.setText("\nLentes Bluetooth: primero empareja los lentes. Si tienen un botón que solicita el asistente del teléfono, puedes probar Bridge como asistente digital predeterminado. También admite el comando de voz estándar de auriculares Bluetooth. Los botones de reproducir/pausar no se interceptan. La disponibilidad depende de Android y del accesorio.");
         layout.addView(instructions);
         assistantStatus = new TextView(this); assistantStatus.setTextSize(15); layout.addView(assistantStatus);
         Button assist = new Button(this); assist.setText("Abrir ajustes de apps predeterminadas"); layout.addView(assist);
@@ -56,6 +57,7 @@ public class MainActivity extends Activity {
         TextView manual = new TextView(this);
         manual.setText("Xiaomi / HyperOS: busca «Asistente digital» o «Aplicaciones predeterminadas» desde Ajustes. Si Bridge no aparece, prueba seleccionar ChatGPT oficial si está disponible. No cambies la protección de Android.");
         layout.addView(manual);
+        activationStatus = new TextView(this); activationStatus.setTextSize(15); layout.addView(activationStatus);
         updateStatus();
         TextView quick = new TextView(this);
         quick.setText("\nAcceso alternativo: edita los ajustes rápidos y añade «Abrir Algodón». Android pedirá desbloquear el teléfono cuando haga falta. No se inicia una llamada de voz automáticamente; abre la conversación e inicia la voz desde ChatGPT. Puedes cambiar de asistente nuevamente en los ajustes del sistema.");
@@ -79,6 +81,11 @@ public class MainActivity extends Activity {
             }
         }
         assistantStatus.setText(status + (roleResult.isEmpty() ? "" : "\n" + roleResult));
+        if (activationStatus != null) {
+            android.content.SharedPreferences saved = getSharedPreferences("bridge", MODE_PRIVATE);
+            long time = saved.getLong("last_trigger_time", 0L);
+            activationStatus.setText(time == 0L ? "Última activación del sistema: ninguna todavía." : "Última activación: " + saved.getString("last_trigger", "") + " · " + java.text.DateFormat.getDateTimeInstance().format(new java.util.Date(time)));
+        }
     }
 
     private void openSettings() {
