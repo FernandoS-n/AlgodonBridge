@@ -15,6 +15,8 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 public class MainActivity extends Activity {
+    private TextView assistantStatus;
+    private String roleResult = "";
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         ScrollView scroll = new ScrollView(this);
@@ -24,7 +26,7 @@ public class MainActivity extends Activity {
         layout.setPadding(p,p,p,p);
         scroll.addView(layout); setContentView(scroll);
         TextView title = new TextView(this); title.setTextSize(25);
-        title.setText("Algodón Bridge · 0.2"); layout.addView(title);
+        title.setText("Algodón Bridge · 0.3"); layout.addView(title);
         TextView summary = new TextView(this);
         summary.setText("Acceso rápido a ChatGPT. Sin accesibilidad, micrófono, lectura de pantalla ni servicio en segundo plano. La voz se gestiona exclusivamente en la app de ChatGPT.\n");
         layout.addView(summary);
@@ -46,24 +48,79 @@ public class MainActivity extends Activity {
         TextView instructions = new TextView(this);
         instructions.setText("\nLentes Bluetooth: primero empareja los lentes. Si tienen un botón que solicita el asistente del teléfono, puedes probar Bridge como asistente digital predeterminado. Los botones de reproducir/pausar no se interceptan. La disponibilidad depende de Android y del accesorio.");
         layout.addView(instructions);
-        Button assist = new Button(this); assist.setText("Configurar asistente digital"); layout.addView(assist);
-        assist.setOnClickListener(v -> configureAssistant());
+        assistantStatus = new TextView(this); assistantStatus.setTextSize(15); layout.addView(assistantStatus);
+        Button assist = new Button(this); assist.setText("Abrir ajustes de apps predeterminadas"); layout.addView(assist);
+        assist.setOnClickListener(v -> openSettings());
+        Button request = new Button(this); request.setText("Solicitar selector de asistente Android"); layout.addView(request);
+        request.setOnClickListener(v -> requestAssistant());
+        TextView manual = new TextView(this);
+        manual.setText("Xiaomi / HyperOS: busca «Asistente digital» o «Aplicaciones predeterminadas» desde Ajustes. Si Bridge no aparece, prueba seleccionar ChatGPT oficial si está disponible. No cambies la protección de Android.");
+        layout.addView(manual);
+        updateStatus();
         TextView quick = new TextView(this);
         quick.setText("\nAcceso alternativo: edita los ajustes rápidos y añade «Abrir Algodón». Android pedirá desbloquear el teléfono cuando haga falta. No se inicia una llamada de voz automáticamente; abre la conversación e inicia la voz desde ChatGPT. Puedes cambiar de asistente nuevamente en los ajustes del sistema.");
         layout.addView(quick);
     }
-    private void configureAssistant() {
+    @Override protected void onResume() {
+        super.onResume();
+        if (assistantStatus != null) updateStatus();
+    }
+
+    private void updateStatus() {
+        String status = "Estado: revisa el asistente predeterminado en Ajustes.";
+        if (Build.VERSION.SDK_INT >= 29) {
+            RoleManager manager = getSystemService(RoleManager.class);
+            if (manager == null || !manager.isRoleAvailable(RoleManager.ROLE_ASSISTANT)) {
+                status = "Estado: Android no ofrece el selector de rol a Bridge. Puedes abrir Ajustes.";
+            } else if (manager.isRoleHeld(RoleManager.ROLE_ASSISTANT)) {
+                status = "Estado: Bridge es el asistente predeterminado.";
+            } else {
+                status = "Estado: Bridge no está seleccionado como asistente.";
+            }
+        }
+        assistantStatus.setText(status + (roleResult.isEmpty() ? "" : "\n" + roleResult));
+    }
+
+    private void openSettings() {
+        roleResult = "En Ajustes, busca Asistente digital o Aplicaciones predeterminadas.";
+        updateStatus();
+        // Use public intents only; no hidden OEM activity or permission.
+        try { startActivity(new Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)); return; }
+        catch (RuntimeException ignored) { }
+        try { startActivity(new Intent(Settings.ACTION_VOICE_INPUT_SETTINGS)); return; }
+        catch (RuntimeException ignored) { }
+        try { startActivity(new Intent(Settings.ACTION_SETTINGS)); return; }
+        catch (RuntimeException ignored) { }
+        roleResult = "Android no abrió Ajustes. Abre la app Ajustes manualmente.";
+        updateStatus();
+    }
+
+    private void requestAssistant() {
         if (Build.VERSION.SDK_INT >= 29) {
             RoleManager manager = getSystemService(RoleManager.class);
             if (manager != null && manager.isRoleAvailable(RoleManager.ROLE_ASSISTANT)) {
                 if (manager.isRoleHeld(RoleManager.ROLE_ASSISTANT)) {
-                    Toast.makeText(this, "Bridge ya es el asistente predeterminado", Toast.LENGTH_SHORT).show(); return;
+                    roleResult = "Ya está seleccionado."; updateStatus(); return;
                 }
-                try { startActivityForResult(manager.createRequestRoleIntent(RoleManager.ROLE_ASSISTANT), 23); return; }
-                catch (RuntimeException ignored) { /* use normal system settings */ }
+                try {
+                    roleResult = "Abriendo selector de Android…"; updateStatus();
+                    startActivityForResult(manager.createRequestRoleIntent(RoleManager.ROLE_ASSISTANT), 23);
+                    return;
+                } catch (RuntimeException ignored) { }
             }
         }
-        try { startActivity(new Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)); }
-        catch (RuntimeException ex) { Toast.makeText(this, "Busca Asistente digital en Ajustes de Android", Toast.LENGTH_LONG).show(); }
+        roleResult = "El selector no está disponible; usa Ajustes.";
+        updateStatus();
+        openSettings();
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == 23) {
+            roleResult = resultCode == Activity.RESULT_OK
+                ? "Android aceptó la solicitud. Comprueba el estado."
+                : "Android cerró o rechazó el selector. Usa el botón Abrir ajustes de apps predeterminadas.";
+            updateStatus();
+        }
     }
 }
