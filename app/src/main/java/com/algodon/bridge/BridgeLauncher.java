@@ -23,6 +23,7 @@ final class BridgeLauncher {
         } catch (Exception e) { return false; }
     }
     static void open(Activity activity) {
+        CallService.arm(activity);
         String link = savedLink(activity);
         if (isAllowedLink(link)) {
             Intent deep = new Intent(Intent.ACTION_VIEW, Uri.parse(link));

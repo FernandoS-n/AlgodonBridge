@@ -1,6 +1,7 @@
 package com.algodon.bridge;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.app.role.RoleManager;
 import android.content.Intent;
 import android.os.Build;
@@ -17,6 +18,7 @@ import android.widget.Toast;
 public class MainActivity extends Activity {
     private TextView assistantStatus;
     private TextView activationStatus;
+    private TextView callStatus;
     private String roleResult = "";
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -27,9 +29,9 @@ public class MainActivity extends Activity {
         layout.setPadding(p,p,p,p);
         scroll.addView(layout); setContentView(scroll);
         TextView title = new TextView(this); title.setTextSize(25);
-        title.setText("Algodón Bridge · 0.4"); layout.addView(title);
+        title.setText("Algodón Bridge · 0.5 experimental"); layout.addView(title);
         TextView summary = new TextView(this);
-        summary.setText("Acceso rápido a ChatGPT. Sin accesibilidad, micrófono, lectura de pantalla ni servicio en segundo plano. La voz se gestiona exclusivamente en la app de ChatGPT.\n");
+        summary.setText("Acceso rápido a ChatGPT. La llamada experimental requiere consentimiento y acceso de accesibilidad a ChatGPT. Bridge no tiene permiso de micrófono ni Internet.\n");
         layout.addView(summary);
         EditText url = new EditText(this);
         url.setSingleLine(true); url.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
@@ -46,6 +48,22 @@ public class MainActivity extends Activity {
         });
         Button open = new Button(this); open.setText("Abrir Algodón / ChatGPT"); layout.addView(open);
         open.setOnClickListener(v -> BridgeLauncher.open(this));
+        TextView callDisclosure = new TextView(this);
+        callDisclosure.setText("\nLlamada experimental: tras tu pulsación o comando de asistente, Bridge puede leer las etiquetas del encabezado de ChatGPT durante hasta 12 segundos y pulsar un único botón de llamada solo si identifica Algodón. No guarda ni envía contenido, no graba audio, no actúa en otras apps ni desbloquea el teléfono.");
+        layout.addView(callDisclosure);
+        Button enableCall = new Button(this); enableCall.setText("Autorizar llamada experimental"); layout.addView(enableCall);
+        enableCall.setOnClickListener(v -> new AlertDialog.Builder(this).setTitle("Accesibilidad opcional")
+            .setMessage("Android permite al servicio consultar contenido de pantalla. Bridge se limita a ChatGPT y a una acción iniciada por ti. Solo continúa si deseas autorizar esa automatización. Puedes revocarla en cualquier momento.")
+            .setNegativeButton("No autorizar", (d,w) -> {})
+            .setPositiveButton("Autorizar y abrir ajustes", (d,w) -> {
+                getSharedPreferences("bridge",MODE_PRIVATE).edit().putBoolean("call_consent",true).apply();
+                updateStatus();
+                try { startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); }
+                catch (RuntimeException e) { Toast.makeText(this,"Abre Accesibilidad en Ajustes de Android",Toast.LENGTH_LONG).show(); }
+            }).show());
+        Button disableCall = new Button(this); disableCall.setText("Desactivar llamada experimental"); layout.addView(disableCall);
+        disableCall.setOnClickListener(v -> { getSharedPreferences("bridge",MODE_PRIVATE).edit().putBoolean("call_consent",false).apply(); CallService.cancel(); updateStatus(); });
+        callStatus=new TextView(this); layout.addView(callStatus);
         TextView instructions = new TextView(this);
         instructions.setText("\nLentes Bluetooth: primero empareja los lentes. Si tienen un botón que solicita el asistente del teléfono, puedes probar Bridge como asistente digital predeterminado. También admite el comando de voz estándar de auriculares Bluetooth. Los botones de reproducir/pausar no se interceptan. La disponibilidad depende de Android y del accesorio.");
         layout.addView(instructions);
@@ -60,7 +78,7 @@ public class MainActivity extends Activity {
         activationStatus = new TextView(this); activationStatus.setTextSize(15); layout.addView(activationStatus);
         updateStatus();
         TextView quick = new TextView(this);
-        quick.setText("\nAcceso alternativo: edita los ajustes rápidos y añade «Abrir Algodón». Android pedirá desbloquear el teléfono cuando haga falta. No se inicia una llamada de voz automáticamente; abre la conversación e inicia la voz desde ChatGPT. Puedes cambiar de asistente nuevamente en los ajustes del sistema.");
+        quick.setText("\nAcceso alternativo: edita los ajustes rápidos y añade «Abrir Algodón». Android pedirá desbloquear el teléfono cuando haga falta. Si la llamada experimental no reconoce el botón, abre la conversación e inicia la llamada desde ChatGPT. Puedes cambiar de asistente nuevamente en los ajustes del sistema.");
         layout.addView(quick);
     }
     @Override protected void onResume() {
@@ -81,6 +99,10 @@ public class MainActivity extends Activity {
             }
         }
         assistantStatus.setText(status + (roleResult.isEmpty() ? "" : "\n" + roleResult));
+        if (callStatus != null) {
+            android.content.SharedPreferences prefs = getSharedPreferences("bridge",MODE_PRIVATE);
+            callStatus.setText("Llamada: " + (prefs.getBoolean("call_consent",false) ? "autorizada" : "desactivada") + " · Servicio: " + (CallService.connected() ? "activo" : "no activo") + "\nResultado: " + prefs.getString("call_result","Sin prueba"));
+        }
         if (activationStatus != null) {
             android.content.SharedPreferences saved = getSharedPreferences("bridge", MODE_PRIVATE);
             long time = saved.getLong("last_trigger_time", 0L);
